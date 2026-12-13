@@ -1,0 +1,29 @@
+@import "./variables.less";
+
+.flex-fill() {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.page-root() {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.scroll-y() {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.page-header() {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: @gap;
+  margin-bottom: @gap;
+  flex-shrink: 0;
+}

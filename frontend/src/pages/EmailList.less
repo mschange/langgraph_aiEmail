@@ -1,0 +1,38 @@
+.email-list {
+  .page-root();
+}
+
+.page-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.page-desc {
+  color: @color-text-secondary;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.table-card {
+  .flex-fill();
+  background: @color-card;
+  border: 1px solid @color-border;
+  border-radius: @radius;
+  padding: 4px 12px 0;
+  overflow: hidden;
+}
+
+.subject-link {
+  padding: 0;
+  height: auto;
+  max-width: 100%;
+
+  span {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+  }
+}

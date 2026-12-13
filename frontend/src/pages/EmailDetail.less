@@ -1,0 +1,74 @@
+.email-detail {
+  .page-root();
+}
+
+.page-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.page-desc {
+  color: @color-text-secondary;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.detail-columns {
+  .flex-fill();
+  display: flex;
+  gap: @gap;
+}
+
+.pane {
+  .flex-fill();
+  display: flex;
+  flex-direction: column;
+  background: @color-card;
+  border: 1px solid @color-border;
+  border-radius: @radius;
+  padding: 16px;
+  min-width: 0;
+}
+
+.pane-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.pane-title {
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.meta {
+  margin: 4px 0 12px;
+  color: @color-text-secondary;
+  font-size: 12px;
+}
+
+.pane-body {
+  .flex-fill();
+  .scroll-y();
+}
+
+.mail-body {
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.7;
+}
+
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.draft-input {
+  flex: 1;
+  min-height: 0;
+  resize: none !important;
+}

@@ -1,0 +1,45 @@
+@import "./variables.less";
+@import "./mixins.less";
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  color: @color-text;
+  background: @color-bg;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+}
+
+:root {
+  --header-height: @header-height;
+  --sider-width: @sider-width;
+  --page-padding: @page-padding;
+  --color-primary: @color-primary;
+  --color-bg: @color-bg;
+  --color-border: @color-border;
+}
+
+.fill-tabs {
+  .flex-fill();
+  display: flex;
+  flex-direction: column;
+
+  .ant-tabs-content-holder {
+    .flex-fill();
+    overflow: hidden;
+  }
+
+  .ant-tabs-content,
+  .ant-tabs-tabpane,
+  .ant-tabs-tabpane-active {
+    height: 100%;
+  }
+
+  .ant-tabs-tabpane {
+    overflow: hidden;
+  }
+}
