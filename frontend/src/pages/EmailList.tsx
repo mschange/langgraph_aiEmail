@@ -41,8 +41,13 @@ export default function EmailList() {
         page: nextPage,
         page_size: nextSize,
       })
-      setRows(data.items)
-      setTotal(data.total)
+      setRows(data)
+      // 列表接口只返回当前页，没有 total。本页满员时多留 1，分页器才能翻到下一页。
+      setTotal(
+        data.length === nextSize
+          ? nextPage * nextSize + 1
+          : (nextPage - 1) * nextSize + data.length,
+      )
     } catch {
       setRows([])
       setTotal(0)
@@ -75,7 +80,7 @@ export default function EmailList() {
     setSyncing(true)
     try {
       const result = await syncEmails()
-      message.success(`已拉取 ${result.fetched} 封，新入库 ${result.created} 封，跳过 ${result.skipped} 封`)
+      message.success(`同步完成，新入库 ${result.length} 封`)
       if (page !== 1) setPage(1)
       else await load(1, pageSize, status)
     } catch {
@@ -201,7 +206,8 @@ export default function EmailList() {
             pageSize,
             total,
             showSizeChanger: true,
-            showTotal: (count) => `共 ${count} 封`,
+            showTotal: () =>
+              rows.length === pageSize ? `本页 ${rows.length} 封，后面可能还有` : `本页 ${rows.length} 封`,
             onChange: (nextPage, nextSize) => {
               setPage(nextPage)
               setPageSize(nextSize)

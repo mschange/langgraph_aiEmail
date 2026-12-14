@@ -27,6 +27,8 @@ export interface EmailDTO {
   intent_confidence: number
   created_at: string
   updated_at?: string
+  draft_id?: string | null
+  draft_content?: string | null
 }
 
 export interface ContextSource {
@@ -165,15 +167,15 @@ export function formatTime(value?: string | null) {
 }
 
 export function listEmails(params: { status?: string; page: number; page_size: number }) {
-  return request<Page<EmailDTO>>({ url: '/emails', method: 'GET', params })
+  return request<EmailDTO[]>({ url: '/emails', method: 'GET', params })
 }
 
 export function getEmail(id: string) {
-  return request<EmailDetail>({ url: `/emails/${id}`, method: 'GET' })
+  return request<EmailDTO>({ url: `/emails/${id}`, method: 'GET' })
 }
 
 export function syncEmails(limit = 20) {
-  return request<SyncResult>({ url: '/emails/sync', method: 'POST', data: { limit } })
+  return request<EmailDTO[]>({ url: '/emails/sync', method: 'POST', data: { limit } })
 }
 
 export function processEmail(id: string) {
@@ -185,7 +187,7 @@ export function processEmail(id: string) {
 }
 
 export function updateDraft(id: string, content: string) {
-  return request<DraftDTO>({ url: `/drafts/${id}`, method: 'PUT', data: { content } })
+  return request<null>({ url: `/drafts/${id}`, method: 'PUT', data: { content } })
 }
 
 export function listPendingReviews(page: number, pageSize: number) {

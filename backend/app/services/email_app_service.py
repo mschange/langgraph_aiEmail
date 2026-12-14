@@ -21,7 +21,7 @@ from app.repositories import EmailRepository, DraftRepository
 from app.services.email_service import EmailService
 from app.core.exceptions import AppError
 from app.core.error_codes import ErrorCode
-from app.domain.email import EmailStatus
+from app.domain.email import EmailStatus, extract_address
 from app.schemas.response import EmailDTO
 
 
@@ -135,6 +135,7 @@ class EmailAppService:
         """
         return EmailDTO(
             id=orm.id, uid=orm.uid, subject=orm.subject, sender=orm.sender,
+            reply_to=extract_address(orm.sender),
             # 空字符串和 None 都要走 "else []" 分支；
             # 不能写 orm.recipients.split(",") if orm.recipients is not None ...
             # 因为空串 split 出来是 [""]（含一个空元素），前端会渲染出一个空收件人。

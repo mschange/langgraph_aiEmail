@@ -9,7 +9,7 @@ import {
   getEmail,
   processEmail,
   updateDraft,
-  type EmailDetail as EmailDetailData,
+  type EmailDTO,
 } from '@/api'
 import './EmailDetail.less'
 
@@ -24,7 +24,7 @@ export default function EmailDetail() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const { message } = App.useApp()
-  const [detail, setDetail] = useState<EmailDetailData>()
+  const [email, setEmail] = useState<EmailDTO>()
   const [content, setContent] = useState('')
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -34,10 +34,10 @@ export default function EmailDetail() {
     setLoading(true)
     try {
       const data = await getEmail(id)
-      setDetail(data)
-      setContent(data.draft?.content ?? '')
+      setEmail(data)
+      setContent(data.draft_content ?? '')
     } catch {
-      setDetail(undefined)
+      setEmail(undefined)
     } finally {
       setLoading(false)
     }
@@ -48,11 +48,9 @@ export default function EmailDetail() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
 
-  const email = detail?.email
-  const draft = detail?.draft
-  const review = detail?.review
+  const draftId = email?.draft_id
   const canGenerate = email?.status === 'pending' || email?.status === 'rejected'
-  const canSave = Boolean(draft) && email?.status !== 'sent'
+  const canSave = Boolean(draftId) && email?.status !== 'sent'
 
   async function onGenerate() {
     setGenerating(true)
@@ -68,10 +66,10 @@ export default function EmailDetail() {
   }
 
   async function onSave() {
-    if (!draft) return
+    if (!draftId) return
     setSaving(true)
     try {
-      await updateDraft(draft.id, content)
+      await updateDraft(draftId, content)
       message.success('草稿已保存')
       await load()
     } catch {
@@ -109,8 +107,8 @@ export default function EmailDetail() {
       </div>
 
       {email?.status === 'processing' && <Alert type="info" showIcon message="正在生成草稿" style={{ marginBottom: 12 }} />}
-      {review?.action === 'rejected' && (
-        <Alert type="warning" showIcon message="审核已拒绝" description={review.comment || '未填写理由'} style={{ marginBottom: 12 }} />
+      {email?.status === 'rejected' && (
+        <Alert type="warning" showIcon message="审核已拒绝" description="拒绝理由在审核工作台的已拒绝列表里" style={{ marginBottom: 12 }} />
       )}
 
       <div className="detail-columns">
@@ -124,20 +122,13 @@ export default function EmailDetail() {
             <div>
               <div className="pane-title">回复草稿</div>
               <div className="meta">
-                {draft ? `版本 v${draft.version} · ${draft.model_used} · ${draft.tokens_used} tokens` : '还没有草稿'}
+                {draftId ? '已有草稿，保存会使版本号加 1' : '还没有草稿'}
               </div>
             </div>
             <Button disabled={!canSave} loading={saving} onClick={onSave}>
               保存草稿
             </Button>
           </div>
-          {draft?.context_sources && draft.context_sources.length > 0 && (
-            <div className="sources">
-              {draft.context_sources.map((item) => (
-                <Tag key={`${item.type}-${item.id}`}>{item.id ? `${item.id} ${item.title || ''}` : item.title}</Tag>
-              ))}
-            </div>
-          )}
           <TextArea
             className="draft-input"
             value={content}

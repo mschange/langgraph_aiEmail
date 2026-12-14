@@ -28,3 +28,9 @@ class ConfigService:
             model=settings.deepseek_model,
             api_key_configured=bool(settings.deepseek_api_key),
         )
+
+    def get_email_config(self) -> EmailConfigDTO:
+        return self.get_email()
+
+    def get_ai_config(self) -> AIConfigDTO:
+        return self.get_ai()

@@ -9,9 +9,9 @@ router = APIRouter(prefix="/api/v1/config", tags=["config"])
 
 @router.get("/email", response_model=Result[EmailConfigDTO])
 async def email_config() -> Result[EmailConfigDTO]:
-    return Result.ok(ConfigService().get_email())
+    return Result.ok(ConfigService().get_email_config())
 
 
 @router.get("/ai", response_model=Result[AIConfigDTO])
 async def ai_config() -> Result[AIConfigDTO]:
-    return Result.ok(ConfigService().get_ai())
+    return Result.ok(ConfigService().get_ai_config())

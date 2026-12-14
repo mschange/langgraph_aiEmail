@@ -10,7 +10,6 @@ from app.domain.review import Review, ReviewAction
 from app.repositories.draft_repo import DraftRepository
 from app.repositories.email_repo import EmailRepository
 from app.repositories.review_repo import ReviewRepository
-from app.schemas.request import ReviewApproveRequest, ReviewRejectRequest, ReviewReopenRequest
 from app.schemas.response import EmailDetailDTO, EmailDTO, Page, ReviewListItemDTO
 from app.services.dto import to_draft_dto, to_email_dto, to_review_dto
 from app.services.send_service import SendService
@@ -26,11 +25,11 @@ class ReviewAppService:
         self.reviews = ReviewRepository(session)
         self.sender = SendService()
 
-    async def list_pending(self, page: int, page_size: int) -> Page[ReviewListItemDTO]:
+    async def list_pending(self, page: int = 1, page_size: int = 100) -> Page[ReviewListItemDTO]:
         rows, total = await self.reviews.list_queue(None, EmailStatus.DRAFT_READY.value, page, page_size)
         return Page(items=await self._hydrate(rows), total=total, page=page, page_size=page_size)
 
-    async def list_rejected(self, page: int, page_size: int) -> Page[ReviewListItemDTO]:
+    async def list_rejected(self, page: int = 1, page_size: int = 100) -> Page[ReviewListItemDTO]:
         rows, total = await self.reviews.list_queue(
             ReviewAction.REJECTED,
             EmailStatus.REJECTED.value,
@@ -39,14 +38,20 @@ class ReviewAppService:
         )
         return Page(items=await self._hydrate(rows), total=total, page=page, page_size=page_size)
 
-    async def approve(self, review_id: str, payload: ReviewApproveRequest) -> EmailDetailDTO:
+    async def approve(
+        self,
+        review_id: str,
+        modified_content: str | None = None,
+        comment: str = "",
+        reviewer: str = "",
+    ) -> EmailDetailDTO:
         review, draft, email = await self._load(review_id)
         await self._ensure_latest(draft)
         if email.status == EmailStatus.SENT or review.action in (ReviewAction.APPROVED, ReviewAction.MODIFIED):
             raise AppError(ErrorCode.REVIEW_ALREADY_DONE, "这封邮件已经发送")
         if email.status != EmailStatus.DRAFT_READY or review.action is not None:
             raise AppError(ErrorCode.BAD_REQUEST, "只有待审核草稿可以通过并发送")
-        content = draft.content if payload.modified_content is None else payload.modified_content
+        content = draft.content if modified_content is None else modified_content
         if not content.strip():
             raise AppError(ErrorCode.BAD_REQUEST, "回复正文不能为空")
         changed = content != draft.content
@@ -63,8 +68,8 @@ class ReviewAppService:
                 review.id,
                 ReviewAction.MODIFIED if changed else ReviewAction.APPROVED,
                 modified_content=content if changed else None,
-                comment=payload.comment.strip(),
-                reviewer=_reviewer(payload.reviewer),
+                comment=comment.strip(),
+                reviewer=_reviewer(reviewer),
             )
             await self.emails.update_status(email.id, EmailStatus.SENT)
         except Exception as exc:
@@ -77,10 +82,10 @@ class ReviewAppService:
             ) from exc
         return await self._detail(email.id)
 
-    async def reject(self, review_id: str, payload: ReviewRejectRequest) -> EmailDetailDTO:
+    async def reject(self, review_id: str, comment: str = "", reviewer: str = "") -> EmailDetailDTO:
         # 拒绝必须回写 emails.status。否则审核台因 action 非空不再显示，
         # 列表页也不会给出「重新处理」，这封邮件就没有入口了。
-        if not payload.comment.strip():
+        if not comment.strip():
             raise AppError(ErrorCode.BAD_REQUEST, "拒绝时必须填写理由")
         review, draft, email = await self._load(review_id)
         await self._ensure_latest(draft)
@@ -92,14 +97,19 @@ class ReviewAppService:
             await self.reviews.update_action(
                 review.id,
                 ReviewAction.REJECTED,
-                comment=payload.comment.strip(),
-                reviewer=_reviewer(payload.reviewer),
+                comment=comment.strip(),
+                reviewer=_reviewer(reviewer),
             )
         if email.status != EmailStatus.REJECTED:
             await self.emails.update_status(email.id, EmailStatus.REJECTED)
         return await self._detail(email.id)
 
-    async def reopen(self, review_id: str, payload: ReviewReopenRequest) -> EmailDetailDTO:
+    async def reopen(
+        self,
+        review_id: str,
+        content: str | None = None,
+        comment: str = "",
+    ) -> EmailDetailDTO:
         """退回待审核队列。只改草稿和审核状态，不重跑模型。"""
         review, draft, email = await self._load(review_id)
         await self._ensure_latest(draft)
@@ -107,12 +117,12 @@ class ReviewAppService:
             return await self._detail(email.id)
         if email.status != EmailStatus.REJECTED or review.action not in (ReviewAction.REJECTED, None):
             raise AppError(ErrorCode.BAD_REQUEST, "只有已拒绝的记录可以重新打开")
-        if payload.content is not None and payload.content != draft.content:
-            if not payload.content.strip():
+        if content is not None and content != draft.content:
+            if not content.strip():
                 raise AppError(ErrorCode.BAD_REQUEST, "回复正文不能为空")
-            await self.drafts.update_content(draft.id, payload.content, (draft.version or 1) + 1)
+            await self.drafts.update_content(draft.id, content, (draft.version or 1) + 1)
         if review.action is not None:
-            await self.reviews.clear_action(review.id, payload.comment or "")
+            await self.reviews.clear_action(review.id, comment or "")
         if email.status != EmailStatus.DRAFT_READY:
             await self.emails.update_status(email.id, EmailStatus.DRAFT_READY)
         return await self._detail(email.id)
