@@ -11,7 +11,7 @@
 # datetime 字段会被序列化成 ISO 8601 字符串，前端直接 new Date(...) 就能用。
 # ============================================================================
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from typing import Any, Generic, Optional, TypeVar
 from datetime import datetime
 
@@ -86,6 +86,13 @@ class ReviewDTO(BaseModel):
     reviewer: str
     action: Optional[str]       # null 表示待审核
     comment: str
+
+    @field_validator("reviewer", "comment", mode="before")
+    @classmethod
+    def _blank(cls, value):
+        # 库里这两列允许 NULL。model_validate(orm) 读到 None 时按空串处理，
+        # 否则整份待审列表会因为一条空意见校验失败。
+        return "" if value is None else value
     reviewed_at: Optional[datetime]
     # 以下三项由 service 关联查询后填充，ORM 上没有对应列，
     # 所以必须给默认值：model_validate(orm) 时这三个属性取不到，

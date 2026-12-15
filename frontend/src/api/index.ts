@@ -71,6 +71,18 @@ export interface ReviewListItem {
   email: EmailDTO
 }
 
+export interface ReviewQueueItem {
+  id: string
+  draft_id: string
+  reviewer: string
+  action: 'approved' | 'rejected' | 'modified' | null
+  comment: string
+  reviewed_at: string | null
+  draft_content: string | null
+  email_subject: string | null
+  email_sender: string | null
+}
+
 export interface Page<T> {
   items: T[]
   total: number
@@ -190,24 +202,16 @@ export function updateDraft(id: string, content: string) {
   return request<null>({ url: `/drafts/${id}`, method: 'PUT', data: { content } })
 }
 
-export function listPendingReviews(page: number, pageSize: number) {
-  return request<Page<ReviewListItem>>({
-    url: '/reviews/pending',
-    method: 'GET',
-    params: { page, page_size: pageSize },
-  })
+export function listPendingReviews() {
+  return request<ReviewQueueItem[]>({ url: '/reviews/pending', method: 'GET' })
 }
 
-export function listRejectedReviews(page: number, pageSize: number) {
-  return request<Page<ReviewListItem>>({
-    url: '/reviews/rejected',
-    method: 'GET',
-    params: { page, page_size: pageSize },
-  })
+export function listRejectedReviews() {
+  return request<ReviewQueueItem[]>({ url: '/reviews/rejected', method: 'GET' })
 }
 
-export function approveReview(id: string, body: { reviewer: string; modified_content: string; comment?: string }) {
-  return request<EmailDetail>({
+export function approveReview(id: string, body: { modified_content?: string | null; comment?: string }) {
+  return request<null>({
     url: `/reviews/${id}/approve`,
     method: 'POST',
     data: body,
@@ -215,8 +219,8 @@ export function approveReview(id: string, body: { reviewer: string; modified_con
   })
 }
 
-export function rejectReview(id: string, body: { reviewer: string; comment: string }) {
-  return request<EmailDetail>({ url: `/reviews/${id}/reject`, method: 'POST', data: body })
+export function rejectReview(id: string, body: { comment: string }) {
+  return request<null>({ url: `/reviews/${id}/reject`, method: 'POST', data: body })
 }
 
 export function reopenReview(id: string, content: string) {

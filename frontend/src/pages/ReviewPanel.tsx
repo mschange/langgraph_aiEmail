@@ -1,82 +1,73 @@
 import { useEffect, useState } from 'react'
-import { Alert, App, Button, Empty, Input, Modal, Pagination, Space, Spin, Tabs, Tag } from 'antd'
+import { Alert, App, Button, Empty, Input, Modal, Space, Spin, Tabs } from 'antd'
 import {
-  formatTime,
   listPendingReviews,
   listRejectedReviews,
   approveReview,
   rejectReview,
   reopenReview,
-  type ReviewListItem,
+  type ReviewQueueItem,
 } from '@/api'
 import './ReviewPanel.less'
 
 const { TextArea } = Input
-const REVIEWER_KEY = 'email-ai-reviewer'
+
+function replyAddress(sender?: string | null) {
+  if (!sender) return ''
+  const matched = sender.match(/<([^>]+)>/)
+  const address = (matched ? matched[1] : sender).trim()
+  return address.includes('@') ? address : ''
+}
 
 export default function ReviewPanel() {
   const { message } = App.useApp()
   const [tab, setTab] = useState<'pending' | 'rejected'>('pending')
-  const [page, setPage] = useState(1)
-  const [pageSize] = useState(20)
-  const [total, setTotal] = useState(0)
-  const [items, setItems] = useState<ReviewListItem[]>([])
+  const [items, setItems] = useState<ReviewQueueItem[]>([])
   const [contents, setContents] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(false)
-  const [reviewer, setReviewer] = useState(() => localStorage.getItem(REVIEWER_KEY) || '客服')
   const [actingId, setActingId] = useState<string>()
-  const [confirming, setConfirming] = useState<ReviewListItem>()
-  const [rejecting, setRejecting] = useState<ReviewListItem>()
+  const [confirming, setConfirming] = useState<ReviewQueueItem>()
+  const [rejecting, setRejecting] = useState<ReviewQueueItem>()
   const [reason, setReason] = useState('')
-  const [reopening, setReopening] = useState<ReviewListItem>()
+  const [reopening, setReopening] = useState<ReviewQueueItem>()
 
-  async function load(nextTab = tab, nextPage = page) {
+  async function load(nextTab = tab) {
     setLoading(true)
     try {
-      const data = nextTab === 'pending'
-        ? await listPendingReviews(nextPage, pageSize)
-        : await listRejectedReviews(nextPage, pageSize)
-      setItems(data.items)
-      setTotal(data.total)
+      const data = nextTab === 'pending' ? await listPendingReviews() : await listRejectedReviews()
+      setItems(data)
       const next: Record<string, string> = {}
-      data.items.forEach((item) => {
-        next[item.review.id] = item.draft.content
+      data.forEach((item) => {
+        next[item.id] = item.draft_content ?? ''
       })
       setContents(next)
     } catch {
       setItems([])
-      setTotal(0)
     } finally {
       setLoading(false)
     }
   }
 
   useEffect(() => {
-    void load(tab, page)
+    void load(tab)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, page])
-
-  function updateReviewer(value: string) {
-    setReviewer(value)
-    localStorage.setItem(REVIEWER_KEY, value)
-  }
+  }, [tab])
 
   async function onApprove() {
     if (!confirming) return
-    const content = contents[confirming.review.id] ?? confirming.draft.content
-    const dirty = content !== confirming.draft.content
-    setActingId(confirming.review.id)
+    const content = contents[confirming.id] ?? confirming.draft_content ?? ''
+    const dirty = content !== (confirming.draft_content ?? '')
+    setActingId(confirming.id)
     try {
-      await approveReview(confirming.review.id, {
-        reviewer,
-        modified_content: content,
+      await approveReview(confirming.id, {
+        modified_content: dirty ? content : null,
         comment: dirty ? '审核时修改了正文' : '',
       })
       message.success('已通过并发送')
       setConfirming(undefined)
       await load()
     } catch {
-      // 拦截器已提示。若提示邮件已发出，不要在这里自动重试。
+      // 拦截器已提示。发送失败时审核记录可能已经记下，不要在这里自动重试。
     } finally {
       setActingId(undefined)
     }
@@ -88,9 +79,9 @@ export default function ReviewPanel() {
       message.warning('请填写拒绝理由')
       return
     }
-    setActingId(rejecting.review.id)
+    setActingId(rejecting.id)
     try {
-      await rejectReview(rejecting.review.id, { reviewer, comment: reason.trim() })
+      await rejectReview(rejecting.id, { comment: reason.trim() })
       message.success('已拒绝，这封邮件可以重新处理')
       setRejecting(undefined)
       setReason('')
@@ -104,15 +95,14 @@ export default function ReviewPanel() {
 
   async function onReopen() {
     if (!reopening) return
-    const content = contents[reopening.review.id] ?? reopening.draft.content
-    setActingId(reopening.review.id)
+    const content = contents[reopening.id] ?? reopening.draft_content ?? ''
+    setActingId(reopening.id)
     try {
-      await reopenReview(reopening.review.id, content)
+      await reopenReview(reopening.id, content)
       message.success('已退回待审核，没有重新调用模型')
       setReopening(undefined)
       setTab('pending')
-      setPage(1)
-      if (tab === 'pending' && page === 1) await load('pending', 1)
+      if (tab === 'pending') await load('pending')
     } catch {
       // 拦截器已提示
     } finally {
@@ -120,23 +110,17 @@ export default function ReviewPanel() {
     }
   }
 
-  const confirmingContent = confirming ? contents[confirming.review.id] ?? confirming.draft.content : ''
-  const confirmingDirty = confirming ? confirmingContent !== confirming.draft.content : false
+  const confirmingContent = confirming ? contents[confirming.id] ?? confirming.draft_content ?? '' : ''
+  const confirmingDirty = confirming ? confirmingContent !== (confirming.draft_content ?? '') : false
+  const confirmingAddress = replyAddress(confirming?.email_sender)
 
   return (
     <div className="review-panel">
       <div className="page-header">
         <div>
           <div className="page-title">审核工作台</div>
-          <div className="page-desc">通过后才会调用 SMTP。收件人始终取来信发件人地址，页面不能改。</div>
+          <div className="page-desc">通过后才会调用 SMTP。收件人取来信发件人地址，页面不能改。</div>
         </div>
-        <Input
-          style={{ width: 180 }}
-          addonBefore="审核人"
-          value={reviewer}
-          maxLength={128}
-          onChange={(event) => updateReviewer(event.target.value)}
-        />
       </div>
       <Alert
         type="info"
@@ -147,10 +131,7 @@ export default function ReviewPanel() {
       <Tabs
         className="fill-tabs"
         activeKey={tab}
-        onChange={(key) => {
-          setTab(key as 'pending' | 'rejected')
-          setPage(1)
-        }}
+        onChange={(key) => setTab(key as 'pending' | 'rejected')}
         items={[
           { key: 'pending', label: '待审核', children: renderList('pending') },
           { key: 'rejected', label: '已拒绝', children: renderList('rejected') },
@@ -165,8 +146,8 @@ export default function ReviewPanel() {
         onOk={onApprove}
         onCancel={() => setConfirming(undefined)}
       >
-        <p>将发送至：<strong>{confirming?.email.reply_to || '无法解析地址'}</strong></p>
-        <p>主题：Re: {confirming?.email.subject || '(无主题)'}</p>
+        <p>将发送至：<strong>{confirmingAddress || '无法解析地址'}</strong></p>
+        <p>主题：Re: {confirming?.email_subject || '(无主题)'}</p>
         <p>发送后状态变为已发送，不能撤回。</p>
       </Modal>
 
@@ -213,15 +194,16 @@ export default function ReviewPanel() {
               <Empty description={kind === 'pending' ? '没有待审核的草稿' : '没有已拒绝的记录'} />
             ) : (
               items.map((item) => {
-                const value = contents[item.review.id] ?? item.draft.content
-                const dirty = value !== item.draft.content
+                const value = contents[item.id] ?? item.draft_content ?? ''
+                const dirty = value !== (item.draft_content ?? '')
+                const address = replyAddress(item.email_sender)
                 return (
-                  <article className="review-card" key={item.review.id}>
+                  <article className="review-card" key={item.id}>
                     <div className="review-card-head">
                       <div>
-                        <div className="card-title">{item.email.subject || '(无主题)'}</div>
+                        <div className="card-title">{item.email_subject || '(无主题)'}</div>
                         <div className="card-meta">
-                          {item.email.sender || '未知发件人'} · 回复至 {item.email.reply_to || '无法解析'} · {formatTime(item.email.received_at)}
+                          {item.email_sender || '未知发件人'} · 回复至 {address || '无法解析'}
                         </div>
                       </div>
                       <Space>
@@ -232,7 +214,7 @@ export default function ReviewPanel() {
                             </Button>
                             <Button
                               type="primary"
-                              disabled={!item.email.reply_to || !value.trim()}
+                              disabled={!address || !value.trim()}
                               onClick={() => setConfirming(item)}
                             >
                               {dirty ? '修改后通过并发送' : '通过并发送'}
@@ -246,21 +228,13 @@ export default function ReviewPanel() {
                       </Space>
                     </div>
                     {kind === 'rejected' && (
-                      <div className="reject-reason">拒绝理由：{item.review.comment || '—'}</div>
-                    )}
-                    <div className="origin">{item.email.body_text || '没有正文'}</div>
-                    {item.draft.context_sources && item.draft.context_sources.length > 0 && (
-                      <div className="sources">
-                        {item.draft.context_sources.map((source) => (
-                          <Tag key={`${source.type}-${source.id}`}>{source.id} {source.title}</Tag>
-                        ))}
-                      </div>
+                      <div className="reject-reason">拒绝理由：{item.comment || '—'}</div>
                     )}
                     <TextArea
                       value={value}
                       autoSize={{ minRows: 6, maxRows: 12 }}
                       onChange={(event) =>
-                        setContents((current) => ({ ...current, [item.review.id]: event.target.value }))
+                        setContents((current) => ({ ...current, [item.id]: event.target.value }))
                       }
                     />
                   </article>
@@ -269,16 +243,6 @@ export default function ReviewPanel() {
             )}
           </Spin>
         </div>
-        {total > pageSize && (
-          <Pagination
-            className="review-pager"
-            current={page}
-            pageSize={pageSize}
-            total={total}
-            onChange={setPage}
-            showTotal={(count) => `共 ${count} 条`}
-          />
-        )}
       </div>
     )
   }

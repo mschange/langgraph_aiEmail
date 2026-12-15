@@ -9,7 +9,7 @@
 一封真实的回复已经通过 SMTP 发出去了，不是"准备发送"。
 """
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_db
 from app.services import DraftAppService, ReviewAppService
@@ -61,23 +61,15 @@ async def update_draft(
 # ---------------------------------------------------------------------------
 
 @router.get("/reviews/pending")
-async def list_pending_reviews(
-    page: int = Query(1, ge=1),
-    page_size: int = Query(100, ge=1, le=100),
-    db: AsyncSession = Depends(get_db),
-):
+async def list_pending_reviews(db: AsyncSession = Depends(get_db)):
     """待审队列：action 为 NULL 的审核记录（含草稿正文、邮件主题与发件人）。"""
-    return Result.ok(await ReviewAppService(db).list_pending(page, page_size))
+    return Result.ok(await ReviewAppService(db).list_pending())
 
 
 @router.get("/reviews/rejected")
-async def list_rejected_reviews(
-    page: int = Query(1, ge=1),
-    page_size: int = Query(100, ge=1, le=100),
-    db: AsyncSession = Depends(get_db),
-):
+async def list_rejected_reviews(db: AsyncSession = Depends(get_db)):
     """已拒绝列表：审核台从这里取数据来支持「重新打开」。"""
-    return Result.ok(await ReviewAppService(db).list_rejected(page, page_size))
+    return Result.ok(await ReviewAppService(db).list_rejected())
 
 
 # 注意下面三条的路径风格：动作用 POST + 子路径（/approve），
@@ -90,9 +82,7 @@ async def approve_review(
 ):
     # modified_content 为 None 时走"原样通过"，有值时走"修改后通过"——
     # 两条路径在 service 内部分叉，接口层不区分（所以不需要两个端点）。
-    await ReviewAppService(db).approve(
-        review_id, req.modified_content, req.comment, reviewer=req.reviewer
-    )
+    await ReviewAppService(db).approve(review_id, req.modified_content, req.comment)
     # 提示语如实描述副作用：这一步真的发出邮件了。
     return Result.ok(message="审核通过，邮件已发送")
 
@@ -101,7 +91,7 @@ async def approve_review(
 async def reject_review(
     review_id: str, req: ReviewRejectRequest, db: AsyncSession = Depends(get_db)
 ):
-    await ReviewAppService(db).reject(review_id, req.comment, reviewer=req.reviewer)
+    await ReviewAppService(db).reject(review_id, req.comment)
     return Result.ok(message="已拒绝")
 
 

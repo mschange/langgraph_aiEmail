@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     smtp_from: str = ""
+    # 联调时把所有回信改投到这个地址。留空才按原发件人真实投递。
+    smtp_reply_override: str = ""
 
     deepseek_api_key: str = ""
     deepseek_base_url: str = "https://api.deepseek.com"
@@ -127,6 +129,26 @@ class Settings(BaseSettings):
     @property
     def IMAP_PASSWORD(self) -> str:
         return self.imap_password
+
+    @property
+    def SMTP_HOST(self) -> str:
+        return self.smtp_host
+
+    @property
+    def SMTP_PORT(self) -> int:
+        return self.smtp_port
+
+    @property
+    def SMTP_USER(self) -> str:
+        return self.smtp_user
+
+    @property
+    def SMTP_PASSWORD(self) -> str:
+        return self.smtp_password
+
+    @property
+    def SMTP_REPLY_OVERRIDE(self) -> str:
+        return self.smtp_reply_override
 
     @property
     def database_url(self) -> str:
