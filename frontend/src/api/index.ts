@@ -109,20 +109,16 @@ export interface EmailConfig {
   imap_host: string
   imap_port: number
   imap_user: string
-  imap_folder: string
-  imap_password_configured: boolean
   smtp_host: string
   smtp_port: number
   smtp_user: string
-  smtp_from: string
-  smtp_password_configured: boolean
 }
 
 export interface AIConfig {
-  provider: string
-  base_url: string
-  model: string
-  api_key_configured: boolean
+  deepseek_model: string
+  deepseek_api_base: string
+  deepseek_temperature: number
+  api_key_set: boolean
 }
 
 export const EMAIL_STATUS: Record<EmailStatus, { text: string; color: string }> = {

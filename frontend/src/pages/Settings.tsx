@@ -35,7 +35,7 @@ export default function Settings() {
       <div className="page-header">
         <div>
           <div className="page-title">系统配置</div>
-          <div className="page-desc">只读展示。授权码和 API Key 只告诉你有没有配，不明文返回。</div>
+          <div className="page-desc">只读。用来确认启动时读到的环境变量。授权码和 API Key 不会出现在这里。</div>
         </div>
       </div>
       <Spin spinning={loading}>
@@ -45,21 +45,17 @@ export default function Settings() {
               <Descriptions.Item label="IMAP 主机">{email?.imap_host || '—'}</Descriptions.Item>
               <Descriptions.Item label="IMAP 端口">{email?.imap_port ?? '—'}</Descriptions.Item>
               <Descriptions.Item label="IMAP 账号">{email?.imap_user || '未填写'}</Descriptions.Item>
-              <Descriptions.Item label="IMAP 文件夹">{email?.imap_folder || '—'}</Descriptions.Item>
-              <Descriptions.Item label="IMAP 授权码">{configured(email?.imap_password_configured)}</Descriptions.Item>
               <Descriptions.Item label="SMTP 主机">{email?.smtp_host || '—'}</Descriptions.Item>
               <Descriptions.Item label="SMTP 端口">{email?.smtp_port ?? '—'}</Descriptions.Item>
               <Descriptions.Item label="SMTP 账号">{email?.smtp_user || '未填写'}</Descriptions.Item>
-              <Descriptions.Item label="发件人">{email?.smtp_from || '未填写'}</Descriptions.Item>
-              <Descriptions.Item label="SMTP 授权码">{configured(email?.smtp_password_configured)}</Descriptions.Item>
             </Descriptions>
           </Card>
           <Card title="模型" className="settings-card">
             <Descriptions column={2} bordered size="small">
-              <Descriptions.Item label="服务">{ai?.provider || '—'}</Descriptions.Item>
-              <Descriptions.Item label="模型">{ai?.model || '—'}</Descriptions.Item>
-              <Descriptions.Item label="接口地址">{ai?.base_url || '—'}</Descriptions.Item>
-              <Descriptions.Item label="API Key">{configured(ai?.api_key_configured)}</Descriptions.Item>
+              <Descriptions.Item label="模型">{ai?.deepseek_model || '—'}</Descriptions.Item>
+              <Descriptions.Item label="temperature">{ai?.deepseek_temperature ?? '—'}</Descriptions.Item>
+              <Descriptions.Item label="接口地址">{ai?.deepseek_api_base || '—'}</Descriptions.Item>
+              <Descriptions.Item label="API Key">{configured(ai?.api_key_set)}</Descriptions.Item>
             </Descriptions>
           </Card>
         </div>
@@ -70,5 +66,5 @@ export default function Settings() {
 
 function configured(value?: boolean) {
   if (value) return <Tag color="success">已配置</Tag>
-  return <Tag>未配置</Tag>
+  return <Tag color="error">未配置</Tag>
 }
