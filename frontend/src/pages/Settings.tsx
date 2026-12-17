@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Card, Descriptions, Spin, Tag } from 'antd'
-import { getAIConfig, getEmailConfig, type AIConfig, type EmailConfig } from '@/api'
+import { App, Card, Descriptions, Spin, Tag } from 'antd'
+import { fetchAIConfig, fetchEmailConfig } from '../api'
+import { errorText, type AIConfig, type EmailConfig } from '../api/types'
 import './Settings.less'
 
 export default function Settings() {
+  const { message } = App.useApp()
   const [email, setEmail] = useState<EmailConfig>()
   const [ai, setAI] = useState<AIConfig>()
   const [loading, setLoading] = useState(false)
@@ -11,14 +13,15 @@ export default function Settings() {
   useEffect(() => {
     let alive = true
     setLoading(true)
-    Promise.all([getEmailConfig(), getAIConfig()])
+    Promise.all([fetchEmailConfig(), fetchAIConfig()])
       .then(([emailConfig, aiConfig]) => {
         if (!alive) return
-        setEmail(emailConfig)
-        setAI(aiConfig)
+        setEmail(emailConfig.data as EmailConfig)
+        setAI(aiConfig.data as AIConfig)
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (!alive) return
+        message.error(errorText(error, '加载配置失败'))
         setEmail(undefined)
         setAI(undefined)
       })

@@ -2,16 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { App, Button, Popconfirm, Select, Space, Table, Tag } from 'antd'
 import type { TableProps } from 'antd'
-import {
-  EMAIL_STATUS,
-  INTENT_TYPE,
-  formatTime,
-  listEmails,
-  processEmail,
-  syncEmails,
-  type EmailDTO,
-  type EmailStatus,
-} from '@/api'
+import { fetchEmails, processEmail, syncEmails } from '../api'
+import { EMAIL_STATUS, INTENT_TYPE, errorText, formatTime, type EmailDTO, type EmailStatus } from '../api/types'
 import './EmailList.less'
 
 const STATUS_OPTIONS = (Object.keys(EMAIL_STATUS) as EmailStatus[]).map((key) => ({
@@ -36,11 +28,11 @@ export default function EmailList() {
   async function load(nextPage = page, nextSize = pageSize, nextStatus = status) {
     setLoading(true)
     try {
-      const data = await listEmails({
+      const data = (await fetchEmails({
         status: nextStatus,
         page: nextPage,
         page_size: nextSize,
-      })
+      })).data as EmailDTO[]
       setRows(data)
       // 列表接口只返回当前页，没有 total。本页满员时多留 1，分页器才能翻到下一页。
       setTotal(
@@ -48,7 +40,8 @@ export default function EmailList() {
           ? nextPage * nextSize + 1
           : (nextPage - 1) * nextSize + data.length,
       )
-    } catch {
+    } catch (error) {
+      message.error(errorText(error, '加载邮件失败'))
       setRows([])
       setTotal(0)
     } finally {
@@ -80,11 +73,12 @@ export default function EmailList() {
     setSyncing(true)
     try {
       const result = await syncEmails()
-      message.success(`同步完成，新入库 ${result.length} 封`)
+      const saved = (result.data ?? []) as EmailDTO[]
+      message.success(`同步完成，新入库 ${saved.length} 封`)
       if (page !== 1) setPage(1)
       else await load(1, pageSize, status)
-    } catch {
-      // 拦截器已提示
+    } catch (error) {
+      message.error(errorText(error, '同步失败'))
     } finally {
       setSyncing(false)
     }
@@ -96,7 +90,8 @@ export default function EmailList() {
       await processEmail(id)
       message.success('草稿已生成，去审核工作台确认后再发送')
       await load()
-    } catch {
+    } catch (error) {
+      message.error(errorText(error, '处理失败'))
       await load()
     } finally {
       setProcessingId(undefined)

@@ -1,13 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Alert, App, Button, Empty, Input, Modal, Space, Spin, Tabs } from 'antd'
-import {
-  listPendingReviews,
-  listRejectedReviews,
-  approveReview,
-  rejectReview,
-  reopenReview,
-  type ReviewQueueItem,
-} from '@/api'
+import { approveReview, fetchPendingReviews, fetchRejectedReviews, rejectReview, reopenReview } from '../api'
+import { errorText, type ReviewQueueItem } from '../api/types'
 import './ReviewPanel.less'
 
 const { TextArea } = Input
@@ -34,14 +28,17 @@ export default function ReviewPanel() {
   async function load(nextTab = tab) {
     setLoading(true)
     try {
-      const data = nextTab === 'pending' ? await listPendingReviews() : await listRejectedReviews()
+      const data = (
+        nextTab === 'pending' ? await fetchPendingReviews() : await fetchRejectedReviews()
+      ).data as ReviewQueueItem[]
       setItems(data)
       const next: Record<string, string> = {}
       data.forEach((item) => {
         next[item.id] = item.draft_content ?? ''
       })
       setContents(next)
-    } catch {
+    } catch (error) {
+      message.error(errorText(error, '加载审核列表失败'))
       setItems([])
     } finally {
       setLoading(false)
@@ -60,14 +57,14 @@ export default function ReviewPanel() {
     setActingId(confirming.id)
     try {
       await approveReview(confirming.id, {
-        modified_content: dirty ? content : null,
+        modified_content: dirty ? content : undefined,
         comment: dirty ? '审核时修改了正文' : '',
       })
       message.success('已通过并发送')
       setConfirming(undefined)
       await load()
-    } catch {
-      // 拦截器已提示。发送失败时审核记录可能已经记下，不要在这里自动重试。
+    } catch (error) {
+      message.error(errorText(error, '发送失败'))
     } finally {
       setActingId(undefined)
     }
@@ -81,13 +78,13 @@ export default function ReviewPanel() {
     }
     setActingId(rejecting.id)
     try {
-      await rejectReview(rejecting.id, { comment: reason.trim() })
+      await rejectReview(rejecting.id, reason.trim())
       message.success('已拒绝，这封邮件可以重新处理')
       setRejecting(undefined)
       setReason('')
       await load()
-    } catch {
-      // 拦截器已提示
+    } catch (error) {
+      message.error(errorText(error, '拒绝失败'))
     } finally {
       setActingId(undefined)
     }
@@ -98,13 +95,13 @@ export default function ReviewPanel() {
     const content = contents[reopening.id] ?? reopening.draft_content ?? ''
     setActingId(reopening.id)
     try {
-      await reopenReview(reopening.id, content)
+      await reopenReview(reopening.id, { content })
       message.success('已退回待审核，没有重新调用模型')
       setReopening(undefined)
       setTab('pending')
       if (tab === 'pending') await load('pending')
-    } catch {
-      // 拦截器已提示
+    } catch (error) {
+      message.error(errorText(error, '重新打开失败'))
     } finally {
       setActingId(undefined)
     }

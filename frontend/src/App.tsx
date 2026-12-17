@@ -1,7 +1,6 @@
 import { AuditOutlined, MailOutlined, SettingOutlined } from '@ant-design/icons'
 import { App as AntdApp, Layout, Menu } from 'antd'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { bindMessage } from './api'
 import EmailDetail from './pages/EmailDetail'
 import EmailList from './pages/EmailList'
 import ReviewPanel from './pages/ReviewPanel'
@@ -11,10 +10,16 @@ import './App.less'
 const { Header, Sider, Content } = Layout
 
 export default function App() {
-  const { message } = AntdApp.useApp()
+  return (
+    <AntdApp>
+      <Shell />
+    </AntdApp>
+  )
+}
+
+function Shell() {
   const location = useLocation()
   const navigate = useNavigate()
-  bindMessage(message)
 
   const selected = location.pathname.startsWith('/review')
     ? '/review'

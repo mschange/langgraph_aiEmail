@@ -2,15 +2,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeftOutlined } from '@ant-design/icons'
 import { Alert, App, Button, Input, Space, Tag } from 'antd'
-import {
-  EMAIL_STATUS,
-  INTENT_TYPE,
-  formatTime,
-  getEmail,
-  processEmail,
-  updateDraft,
-  type EmailDTO,
-} from '@/api'
+import { fetchEmail, processEmail, updateDraft } from '../api'
+import { EMAIL_STATUS, INTENT_TYPE, errorText, formatTime, type EmailDTO } from '../api/types'
 import './EmailDetail.less'
 
 const { TextArea } = Input
@@ -33,10 +26,11 @@ export default function EmailDetail() {
   async function load() {
     setLoading(true)
     try {
-      const data = await getEmail(id)
+      const data = (await fetchEmail(id)).data as EmailDTO
       setEmail(data)
       setContent(data.draft_content ?? '')
-    } catch {
+    } catch (error) {
+      message.error(errorText(error, '加载邮件失败'))
       setEmail(undefined)
     } finally {
       setLoading(false)
@@ -58,7 +52,8 @@ export default function EmailDetail() {
       await processEmail(id)
       message.success('草稿已生成，等待审核')
       await load()
-    } catch {
+    } catch (error) {
+      message.error(errorText(error, '处理失败'))
       await load()
     } finally {
       setGenerating(false)
@@ -72,8 +67,8 @@ export default function EmailDetail() {
       await updateDraft(draftId, content)
       message.success('草稿已保存')
       await load()
-    } catch {
-      // 拦截器已提示
+    } catch (error) {
+      message.error(errorText(error, '保存失败'))
     } finally {
       setSaving(false)
     }
