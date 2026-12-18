@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { App, Button, Popconfirm, Select, Space, Table, Tag } from 'antd'
 import type { TableProps } from 'antd'
 import { fetchEmails, processEmail, syncEmails } from '../api'
 import { EMAIL_STATUS, INTENT_TYPE, errorText, formatTime, type EmailDTO, type EmailStatus } from '../api/types'
 import './EmailList.less'
+
+// 表体高度 = 视口减去外壳固定高度，最小值由样式变量兜底。
+const TABLE_SCROLL_Y = 'max(var(--table-body-min-height), calc(100vh - var(--table-chrome-height)))'
 
 const STATUS_OPTIONS = (Object.keys(EMAIL_STATUS) as EmailStatus[]).map((key) => ({
   value: key,
@@ -14,7 +17,6 @@ const STATUS_OPTIONS = (Object.keys(EMAIL_STATUS) as EmailStatus[]).map((key) =>
 export default function EmailList() {
   const { message } = App.useApp()
   const navigate = useNavigate()
-  const wrapRef = useRef<HTMLDivElement>(null)
   const [rows, setRows] = useState<EmailDTO[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -23,7 +25,6 @@ export default function EmailList() {
   const [loading, setLoading] = useState(false)
   const [syncing, setSyncing] = useState(false)
   const [processingId, setProcessingId] = useState<string>()
-  const [tableY, setTableY] = useState(360)
 
   async function load(nextPage = page, nextSize = pageSize, nextStatus = status) {
     setLoading(true)
@@ -54,20 +55,6 @@ export default function EmailList() {
     // 分页和筛选变化时重新拉取。load 读取的就是这三项。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, pageSize, status])
-
-  useEffect(() => {
-    const el = wrapRef.current
-    if (!el) return
-    const measure = () => {
-      const thead = el.querySelector('.ant-table-thead')?.clientHeight ?? 47
-      const pager = el.querySelector('.ant-pagination')?.clientHeight ?? 32
-      setTableY(Math.max(160, el.clientHeight - thead - pager - 24))
-    }
-    const observer = new ResizeObserver(measure)
-    observer.observe(el)
-    measure()
-    return () => observer.disconnect()
-  }, [rows.length, total])
 
   async function onSync() {
     setSyncing(true)
@@ -188,14 +175,14 @@ export default function EmailList() {
           </Button>
         </Space>
       </div>
-      <div className="table-card" ref={wrapRef}>
+      <div className="table-card">
         <Table<EmailDTO>
           rowKey="id"
           size="middle"
           columns={columns}
           dataSource={rows}
           loading={loading}
-          scroll={{ y: tableY }}
+          scroll={{ y: TABLE_SCROLL_Y }}
           pagination={{
             current: page,
             pageSize,

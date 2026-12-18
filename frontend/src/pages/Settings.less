@@ -2,10 +2,16 @@
 @import (reference) "../styles/mixins.less";
 
 .settings-page {
-  .page-root();
+  .flex-fill();
+  .scroll-y();
+}
+
+.page-header {
+  .page-header();
 }
 
 .page-title {
+  .page-title();
   font-size: 16px;
   font-weight: 600;
   line-height: 24px;
@@ -17,19 +23,6 @@
   line-height: 18px;
 }
 
-.settings-page > .ant-spin-nested-loading {
-  .flex-fill();
-}
-
-.settings-page .ant-spin-container {
-  height: 100%;
-}
-
-.settings-scroll {
-  height: 100%;
-  .scroll-y();
-}
-
 .settings-card {
-  margin-bottom: @gap;
+  margin-bottom: @card-gap;
 }

@@ -5,7 +5,12 @@
   .page-root();
 }
 
+.page-header {
+  .page-header();
+}
+
 .page-title {
+  .page-title();
   font-size: 16px;
   font-weight: 600;
   line-height: 24px;
@@ -20,16 +25,16 @@
 .detail-columns {
   .flex-fill();
   display: flex;
-  gap: @gap;
+  gap: @space-md;
 }
 
 .pane {
   .flex-fill();
   display: flex;
   flex-direction: column;
-  background: @color-card;
-  border: 1px solid @color-border;
-  border-radius: @radius;
+  background: @color-surface;
+  border: 1px solid #f0f0f0;
+  border-radius: @content-radius;
   padding: 16px;
   min-width: 0;
 }
@@ -58,6 +63,7 @@
 }
 
 .mail-body {
+  background: @color-plain-bg;
   white-space: pre-wrap;
   word-break: break-word;
   line-height: 1.7;

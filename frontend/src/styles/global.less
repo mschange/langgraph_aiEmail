@@ -1,6 +1,46 @@
-@import "./variables.less";
-@import "./mixins.less";
+// ============================================================================
+// 全局样式
+//
+// 这个文件由 main.tsx 引入一次，作用于整个应用。
+// 里面只放两类东西：
+//   1. 浏览器/根节点的基础重置
+//   2. 覆盖 antd 组件默认布局的通用类（目前只有 .fill-tabs）
+//
+// 页面自己的样式一律放在同名的 .less 文件里（如 pages/EmailList.less），
+// 不往这里塞，避免全局文件越长越难维护。
+// ============================================================================
 
+@import (reference) './variables.less';
+@import (reference) './mixins.less';
+
+// ---------------------------------------------------------------------------
+// 把 Less 变量导出成 CSS 自定义属性
+//
+// 为什么需要这一步：表格的滚动高度是通过 antd Table 的 scroll.y 传进去的，
+// 那是 TS 代码里的一个字符串，Less 变量在那边是不可见的。
+// 如果两边各写一份 340px，改了布局忘了改另一边，
+// 页面底部就会凭空多出一条滚动条——而这种 bug 只在特定窗口高度下才复现，很难查。
+//
+// 解法是在这里把预算值挂到 :root 上，TS 那边写 var(--table-chrome-height)，
+// 浏览器在计算 maxHeight 时才去解析。这样 Less 变量成了唯一来源，
+// 改 @content-padding 之类的值，表格高度自动跟着重算。
+//
+// 只有「TS 也要用到」的值才需要导出，其余变量留在 Less 里就够了。
+// ---------------------------------------------------------------------------
+:root {
+  --table-chrome-height: @table-chrome-height;
+  --table-body-min-height: @table-body-min-height;
+}
+
+// ---------------------------------------------------------------------------
+// 高度链的第一层：html → body → #root
+//
+// 「整页不滚动」的布局要求从视口到最内层滚动容器之间的每一层都有确定高度。
+// #root 是 React 的挂载点，它默认是 height: auto（跟着内容长），
+// 所以必须显式把它接到 body 的 100% 上，高度才能继续往里传。
+// margin: 0 是清掉浏览器给 body 的默认 8px 外边距，
+// 否则 100% 高度 + 8px 外边距会直接超出一屏、冒出滚动条。
+// ---------------------------------------------------------------------------
 html,
 body,
 #root {
@@ -8,38 +48,56 @@ body,
   margin: 0;
 }
 
+// ---------------------------------------------------------------------------
+// 高度链的第二层：禁止 body 滚动
+//
+// 有了确定高度之后，还要显式关掉 body 的滚动。
+// 这条是整套布局的「兜底保险」：万一某个页面忘了给内部容器设 min-height: 0、
+// 内容把页面撑高了，用户看到的也只是一块被裁掉的内容，
+// 而不是整页出现一条滚动条——后者会让人误以为布局本来就是整页滚动的。
+// ---------------------------------------------------------------------------
 body {
-  color: @color-text;
-  background: @color-bg;
-  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+  overflow: hidden;
 }
 
-:root {
-  --header-height: @header-height;
-  --sider-width: @sider-width;
-  --page-padding: @page-padding;
-  --color-primary: @color-primary;
-  --color-bg: @color-bg;
-  --color-border: @color-border;
-}
-
-.fill-tabs {
+// ---------------------------------------------------------------------------
+// .fill-tabs —— 让 antd Tabs 撑满父容器剩余高度，滚动发生在面板内部
+//
+// 为什么需要这个覆盖：
+//   antd 的 Tabs 默认是 block 布局，.ant-tabs-nav（页签栏）和
+//   .ant-tabs-content-holder（内容区）都是随内容自然增高的普通块。
+//   审核工作台里每个页签下面是一列卡片，卡片一多就会把整个 Tabs 撑高，
+//   进而把页面撑高。我们要的是「页签栏钉在顶部，卡片列表在自己的面板里滚」。
+//
+// 三条规则各自的职责：
+//   .ant-tabs 本身         —— 变成 flex 列容器，并吃掉父级剩余高度
+//   .ant-tabs-nav          —— flex-shrink: 0，页签栏不参与压缩，永远完整可见
+//   .ant-tabs-content-holder —— 占满剩余高度并内部滚动
+//
+// 注意 .ant-tabs-content-holder 里的 min-height: 0，
+// 理由和 .flex-fill() 里那条完全一样：不加就会被内容顶开。
+// ---------------------------------------------------------------------------
+.fill-tabs.ant-tabs {
   .flex-fill();
   display: flex;
   flex-direction: column;
 
-  .ant-tabs-content-holder {
-    .flex-fill();
-    overflow: hidden;
+  .ant-tabs-nav {
+    flex-shrink: 0;
   }
 
-  .ant-tabs-content,
-  .ant-tabs-tabpane,
-  .ant-tabs-tabpane-active {
+  .ant-tabs-content-holder {
+    .flex-fill();
+    .scroll-y();
+  }
+
+  // Tabs 的内容区默认还会包一层 .ant-tabs-content / .ant-tabs-tabpane，
+  // 它们同样需要 100% 高度，否则 holder 的滚动区域拿不到正确的高度基准。
+  .ant-tabs-content {
     height: 100%;
   }
 
   .ant-tabs-tabpane {
-    overflow: hidden;
+    height: 100%;
   }
 }

@@ -1,53 +1,112 @@
-@import (reference) "./styles/variables.less";
-@import (reference) "./styles/mixins.less";
+// ============================================================================
+// 应用外壳样式（对应 App.tsx）
+//
+// 这里是「整页不滚动」高度链的中间两层。完整的链条是：
+//
+//   html / body / #root   height: 100%          （styles/global.less）
+//     └─ .app-shell       height: 100vh         ← 本文件
+//          └─ .app-main   min-height: 0         ← 本文件
+//               └─ .app-content  flex:1 + min-height:0 + overflow:hidden
+//                    └─ 各页面根节点  .page-root()
+//                         └─ 真正的滚动容器
+//
+// 每一层都必须有确定高度或者 min-height: 0，缺任何一环，
+// 里面的 flex: 1 就分配不到空间，滚动会退化到最外层 body 上。
+// ============================================================================
 
+@import (reference) './styles/variables.less';
+@import (reference) './styles/mixins.less';
+
+// ---------------------------------------------------------------------------
+// .app-shell —— 最外层 Layout（左 Sider + 右主体）
+//
+// antd 的 Layout 自带 display: flex，横向排列时 Sider 在左、内层 Layout 在右。
+// 高度写成 100vh 而不是 100%：
+//   #root 已经是 100%，这里再写 100% 也行，但 100vh 直接锚定视口，
+//   不依赖任何祖先的高度传递，排查布局问题时少一个变量。
+// ---------------------------------------------------------------------------
 .app-shell {
-  height: 100%;
-  background: @color-bg;
+  height: 100vh;
 }
 
+// ---------------------------------------------------------------------------
+// .app-sider —— 左侧深色导航栏
+//
+// 菜单项多到超过一屏高度时 Sider 内部需要能滚，
+// 所以这里开 overflow-y: auto。注意 Sider 的高度是被 .app-shell 的
+// 100vh 拉满的，它自己有确定高度，滚动条才能正常出现。
+// ---------------------------------------------------------------------------
 .app-sider {
-  background: @color-sider !important;
-
-  .ant-layout-sider-children {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .ant-menu {
-    background: transparent;
-    border-inline-end: none !important;
-  }
+  overflow-y: auto;
 }
 
-.brand {
-  height: @header-height;
-  display: flex;
-  align-items: center;
-  padding: 0 20px;
-  color: #fff;
-  font-size: 16px;
-  font-weight: 600;
-  flex-shrink: 0;
+// ---------------------------------------------------------------------------
+// .app-logo —— Sider 顶部的产品名
+//
+// 深色底上用白字，居中。fontSize / padding 都走变量，
+// 改主题时不用翻组件代码。
+// ---------------------------------------------------------------------------
+.app-logo {
+  padding: @sider-logo-padding;
+  color: @color-sider-text;
+  font-size: @font-size-sider-logo;
+  font-weight: bold;
+  text-align: center;
 }
 
+// ---------------------------------------------------------------------------
+// .app-main —— 右侧内层 Layout（上 Header + 下 Content）
+//
+// 这一层唯一但最关键的职责就是 min-height: 0。
+//
+// 它是 .app-shell 这个横向 flex 容器的子项，横向排列时
+// 交叉轴（也就是竖直方向）默认是 stretch，所以它会被拉到 100vh 高。
+// 但作为 flex 子项它的 min-height 默认还是 auto，
+// 一旦 Content 里的内容超过 100vh，浏览器会为了「至少装下内容」
+// 而把 .app-main 撑得比 .app-shell 还高，溢出到 shell 外面，
+// 于是 body 出现滚动条。写上 min-height: 0 就是明确告诉浏览器：
+// 「我允许被压到比内容矮，多出来的部分交给内部滚动」。
+// ---------------------------------------------------------------------------
 .app-main {
   min-height: 0;
-  background: @color-bg;
 }
 
+// ---------------------------------------------------------------------------
+// .app-header —— 顶部标题条
+//
+// antd Header 默认深色背景（#001529），这里改成白底跟 Content 连成一片。
+// flex-shrink: 0 保证标题条不会被 Content 挤压——它在 .app-main 的
+// 列布局里是固定高度成员，高度就是 antd 默认的 @header-height。
+// ---------------------------------------------------------------------------
 .app-header {
-  height: @header-height;
-  line-height: @header-height;
-  padding: 0 20px;
-  background: @color-header;
-  border-bottom: 1px solid @color-border;
-  color: @color-text-secondary;
+  flex-shrink: 0;
+  padding: 0 @content-padding;
+  background: @color-surface;
+  font-size: @font-size-header;
 }
 
+// ---------------------------------------------------------------------------
+// .app-content —— 页面内容区，所有路由页面都渲染在它里面
+//
+// 四条规则合起来完成一次「高度收口」：
+//   .flex-fill()  flex:1 + min-height:0 —— 吃掉 Header 之外的全部剩余高度，
+//                                        并允许被压到比内容矮
+//   overflow: hidden —— 自己绝不产生滚动条，把滚动权下放给子页面
+//   display:flex + column —— 变成列容器，好让页面根节点能继续 flex:1
+//
+// 外边距和内边距分开写是有意为之：
+//   margin 让白色内容卡片跟浏览器边缘、Header 之间留出灰底缝隙（视觉上像卡片）
+//   padding 让内容不贴着卡片边缘
+// 这两个值各出现两次（上下、左右），所以在表格滚动高度预算里
+// 一共占掉 48 + 48 = 96px，见 variables.less 的 @table-chrome-height 注释。
+// ---------------------------------------------------------------------------
 .app-content {
   .flex-fill();
-  padding: @page-padding;
+  display: flex;
+  flex-direction: column;
+  margin: @content-margin;
+  padding: @content-padding;
+  background: @color-surface;
+  border-radius: @content-radius;
   overflow: hidden;
-  background: @color-bg;
 }
