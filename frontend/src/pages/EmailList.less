@@ -1,46 +1,20 @@
 @import (reference) "../styles/variables.less";
 @import (reference) "../styles/mixins.less";
 
-.email-list {
+// 页面根节点接住内容区剩下的高度，标题行固定，表格在下面。
+.email-list-page {
   .page-root();
 }
 
-.page-header {
+.email-list-page__header {
   .page-header();
 }
 
-.page-title {
+.email-list-page__title {
   .page-title();
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 24px;
 }
 
-.page-desc {
-  color: @color-text-secondary;
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.table-card {
-  .flex-fill();
-  background: @color-surface;
-  border: 1px solid #f0f0f0;
-  border-radius: @content-radius;
-  padding: 4px 12px 0;
-  overflow: hidden;
-}
-
-.subject-link {
-  padding: 0;
-  height: auto;
-  max-width: 100%;
-
-  span {
-    display: inline-block;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    vertical-align: bottom;
-  }
+// 整行可点进详情。光标写在样式里，不在 onRow 里写内联 style。
+.email-list-page .ant-table-row {
+  cursor: pointer;
 }
