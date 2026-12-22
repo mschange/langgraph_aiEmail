@@ -1,83 +1,33 @@
 @import (reference) "../styles/variables.less";
 @import (reference) "../styles/mixins.less";
 
-.email-detail {
+// 加载占位也要接住内容区高度，避免数据回来时整页高度跳一下。
+.email-detail-page__loading {
+  .flex-fill();
+}
+
+// 返回按钮固定，下面的卡片在自己的容器里滚。
+.email-detail-page {
   .page-root();
 }
 
-.page-header {
-  .page-header();
+.email-detail-page__back {
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin-bottom: @page-header-gap;
 }
 
-.page-title {
-  .page-title();
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 24px;
-}
-
-.page-desc {
-  color: @color-text-secondary;
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.detail-columns {
-  .flex-fill();
-  display: flex;
-  gap: @space-md;
-}
-
-.pane {
-  .flex-fill();
-  display: flex;
-  flex-direction: column;
-  background: @color-surface;
-  border: 1px solid #f0f0f0;
-  border-radius: @content-radius;
-  padding: 16px;
-  min-width: 0;
-}
-
-.pane-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  align-items: flex-start;
-}
-
-.pane-title {
-  font-weight: 600;
-  line-height: 22px;
-}
-
-.meta {
-  margin: 4px 0 12px;
-  color: @color-text-secondary;
-  font-size: 12px;
-}
-
-.pane-body {
+// 详情高度不可预测，滚动放在卡片外层，而不是卡片内部。
+.email-detail-page__scroll {
   .flex-fill();
   .scroll-y();
 }
 
-.mail-body {
-  background: @color-plain-bg;
+// 正文是纯文本。pre-wrap 保留换行，同时允许长行折行。
+.email-detail-page__body {
   white-space: pre-wrap;
   word-break: break-word;
-  line-height: 1.7;
-}
-
-.sources {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-
-.draft-input {
-  flex: 1;
-  min-height: 0;
-  resize: none !important;
+  background: @color-plain-bg;
+  border-radius: @radius-sm;
+  padding: @space-md;
 }
