@@ -1,92 +1,38 @@
 @import (reference) "../styles/variables.less";
 @import (reference) "../styles/mixins.less";
 
-.review-panel {
+// 标题行固定，下面的 Tabs 接住剩余高度。页签栏不滚，卡片在面板里滚。
+.review-page {
   .page-root();
 }
 
-.page-header {
+.review-page__header {
   .page-header();
 }
 
-.page-title {
+.review-page__title {
   .page-title();
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 24px;
 }
 
-.page-desc {
-  color: @color-text-secondary;
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.review-pane {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.review-scroll {
-  .flex-fill();
-  .scroll-y();
-  padding-right: 4px;
-}
-
-.review-card {
-  background: @color-surface;
-  border: 1px solid #f0f0f0;
-  border-radius: @content-radius;
+.review-page__card {
   margin-bottom: @card-gap;
-  padding: 16px;
 }
 
-.review-card-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  align-items: flex-start;
-}
-
-.card-title {
-  font-weight: 600;
-  line-height: 22px;
-}
-
-.card-meta,
-.reject-reason {
-  margin-top: 4px;
-  color: @color-text-secondary;
-  font-size: 12px;
-}
-
-.reject-reason {
-  color: #ad4e00;
-}
-
-.origin {
-  margin: 12px 0;
-  padding: 10px 12px;
-  max-height: 120px;
-  overflow: auto;
-  white-space: pre-wrap;
-  word-break: break-word;
-  background: #f8fafc;
-  border-radius: 6px;
+.review-page__meta {
+  margin-bottom: @space-sm;
   color: @color-text-secondary;
 }
 
-.sources {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 8px;
+// 真实投递地址压成三级灰，避免和发件人抢视线，但发送前仍能核对。
+.review-page__recipient {
+  margin-left: @space-md;
+  color: @color-text-tertiary;
 }
 
-.review-pager {
-  flex-shrink: 0;
-  margin-top: 8px;
-  text-align: right;
+.review-page__actions {
+  margin-top: @space-md;
+}
+
+.review-reject-hint {
+  color: @color-text-secondary;
 }
