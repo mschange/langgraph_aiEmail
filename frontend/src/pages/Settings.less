@@ -1,28 +1,22 @@
 @import (reference) "../styles/variables.less";
 @import (reference) "../styles/mixins.less";
 
+// 配置页内容是两张固定高度的卡片，整块自己滚即可。
+// 根节点仍要 flex:1 + min-height:0，接住内容区剩下的高度。
 .settings-page {
   .flex-fill();
   .scroll-y();
 }
 
-.page-header {
-  .page-header();
-}
-
-.page-title {
+.settings-page__title {
   .page-title();
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 24px;
+  margin-bottom: @page-header-gap;
 }
 
-.page-desc {
-  color: @color-text-secondary;
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.settings-card {
+.settings-page__card {
   margin-bottom: @card-gap;
+}
+
+.settings-page__loading {
+  color: @color-text-secondary;
 }
