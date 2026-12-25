@@ -4,22 +4,33 @@
 
 ## 本地启动
 
-先准备 MySQL 8，库名 `email_ai`。用 Docker 时：
+先准备 MySQL 8，并能连上 `127.0.0.1:3306`。表由应用启动时自动创建。
 
 ```bash
-cp backend/.env.example backend/.env
-docker compose up -d mysql
+mysql -uroot -p -e "CREATE DATABASE IF NOT EXISTS email_ai DEFAULT CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 ```
-
-编辑 `backend/.env`，填上 163 的 IMAP/SMTP 授权码和 `DEEPSEEK_API_KEY`。授权码不是邮箱登录密码。
 
 ```bash
 cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+cp .env.example .env
+```
+
+编辑 `backend/.env`，填上 MySQL 密码、163 的 IMAP/SMTP 授权码和 `DEEPSEEK_API_KEY`。授权码不是邮箱登录密码。
+
+```bash
 uvicorn app.main:app --reload --port 8000
 ```
+
+进程环境变量会盖掉 `.env`。如果 shell 里导出过同名变量，可以先去掉再启动：
+
+```bash
+env -u DEEPSEEK_API_KEY uvicorn app.main:app --reload --port 8000
+```
+
+另开一个终端：
 
 ```bash
 cd frontend
@@ -35,6 +46,8 @@ npm run dev
 - 审核工作台：通过并发送，或拒绝。改过正文后按钮会变成「修改后通过并发送」
 - 系统配置：只读，用来确认环境变量有没有读进来。邮箱只显示服务器和账号，API Key 只显示已配置或未配置
 
+首次点「通过并发送」之前，建议把 `SMTP_REPLY_OVERRIDE` 设成自己的另一个邮箱。留空时回信会真实投递到原发件人。
+
 整套服务也可以：
 
 ```bash
@@ -42,7 +55,7 @@ cp backend/.env.example backend/.env
 docker compose up --build
 ```
 
-容器里的数据库主机是 `mysql`，会覆盖 `.env` 里的 `MYSQL_HOST`。
+容器里的数据库主机是 `mysql`，前端代理指向 `http://backend:8000`。这两项会覆盖本机开发用的地址。Compose 里的 MySQL root 密码与 `.env.example` 的占位密码一致；改了数据库密码就要两边一起改。
 
 ## 状态
 

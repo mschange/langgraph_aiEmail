@@ -1,22 +1,6 @@
-services:
-  mysql:
-    image: mysql:8.0
-    environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: email_ai
-      MYSQL_USER: email
-      MYSQL_PASSWORD: email
-    ports:
-      - "3306:3306"
-    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
-    volumes:
-      - mysql_data:/var/lib/mysql
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
+version: "3.9"
 
+services:
   backend:
     build: ./backend
     ports:
@@ -24,23 +8,43 @@ services:
     env_file:
       - ./backend/.env
     environment:
+      # 容器里的 localhost 指向容器自己，数据库主机必须改成服务名。
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
-      MYSQL_USER: email
-      MYSQL_PASSWORD: email
+      MYSQL_USER: root
+      MYSQL_PASSWORD: your_mysql_password
       MYSQL_DATABASE: email_ai
     depends_on:
       mysql:
         condition: service_healthy
+    volumes:
+      - ./backend/logs:/app/logs
+      - ./backend/storage:/app/storage
 
   frontend:
     build: ./frontend
     ports:
       - "3000:3000"
     environment:
+      # 前端容器里的 localhost:8000 没有后端，代理到 compose 服务名。
       VITE_API_PROXY: http://backend:8000
     depends_on:
       - backend
+
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: your_mysql_password
+      MYSQL_DATABASE: email_ai
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pyour_mysql_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
 volumes:
   mysql_data:
